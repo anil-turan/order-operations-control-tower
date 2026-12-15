@@ -1,0 +1,270 @@
+{
+  "as_of": "2025-11-20",
+  "data_quality": {
+    "lines": 1401,
+    "lines_with_issue": 438,
+    "pct_lines_with_issue": 31.3,
+    "lines_on_hold": 60,
+    "by_rule": {
+      "delivery_date_as_text": 185,
+      "code_format": 79,
+      "delivery_date_swap_suspect": 65,
+      "on_hold": 60,
+      "cpp_mismatch": 48,
+      "order_date_as_text": 23,
+      "order_date_swap_suspect": 22,
+      "duplicate_line": 21,
+      "price_missing": 17,
+      "total_mismatch": 12,
+      "code_unknown": 5,
+      "order_no_missing": 3
+    }
+  },
+  "dispatch": {
+    "lines_checked": 1380,
+    "by_check": {
+      "Done": 1057,
+      "Open": 193,
+      "Delivered, still Open": 49,
+      "Part delivered": 42,
+      "Done, no delivery note": 21,
+      "Quantity differs": 18
+    },
+    "delivered_still_open_lines": 49,
+    "delivered_still_open_cases": 7485,
+    "done_no_note_lines": 21,
+    "quantity_differs_lines": 18,
+    "unmatched_note_lines": 8,
+    "latest_note_date": "2025-11-20"
+  },
+  "board": {
+    "orders_in_list": 362,
+    "board_items": 331,
+    "missing_on_board": 34,
+    "missing_on_board_open": 11,
+    "stale_status": 26,
+    "board_only": 3
+  },
+  "allocation": {
+    "open_lines": 251,
+    "by_status": {
+      "Ready": 134,
+      "On hold": 60,
+      "No stock": 38,
+      "Part ready": 19
+    },
+    "naive_ready": 153,
+    "allocated_ready": 134,
+    "overstated_ready": 19,
+    "overdue_lines": 67,
+    "due_soon_not_ready": 34,
+    "negative_stock_codes": [
+      "NAP-118",
+      "TIS-103",
+      "TIS-108"
+    ]
+  },
+  "production_needs": {
+    "horizon_end": "2025-12-04",
+    "products_short": 29,
+    "priority_1": 18,
+    "priority_2": 11,
+    "need_pallets_total": 265,
+    "short_with_no_plan": 10,
+    "short_plan_covers": 14
+  },
+  "needs_without_dispatch_check": {
+    "need_pallets_before": 407,
+    "need_pallets_after": 265,
+    "products_short_before": 37,
+    "products_short_after": 29,
+    "products_overstated": 25,
+    "products_understated": 1,
+    "false_shortages": 8,
+    "missed_shortages": 0
+  },
+  "check_accuracy": {
+    "quality_recall": [
+      {
+        "problem": "delivery_date_swap",
+        "injected_lines": 250,
+        "caught_lines": 250,
+        "recall": 1.0
+      },
+      {
+        "problem": "order_date_swap",
+        "injected_lines": 45,
+        "caught_lines": 45,
+        "recall": 1.0
+      },
+      {
+        "problem": "code_format",
+        "injected_lines": 79,
+        "caught_lines": 79,
+        "recall": 1.0
+      },
+      {
+        "problem": "unknown_code",
+        "injected_lines": 5,
+        "caught_lines": 5,
+        "recall": 1.0
+      },
+      {
+        "problem": "cpp_typo",
+        "injected_lines": 48,
+        "caught_lines": 48,
+        "recall": 1.0
+      },
+      {
+        "problem": "duplicate_line",
+        "injected_lines": 21,
+        "caught_lines": 21,
+        "recall": 1.0
+      },
+      {
+        "problem": "price_missing",
+        "injected_lines": 17,
+        "caught_lines": 17,
+        "recall": 1.0
+      },
+      {
+        "problem": "total_mismatch",
+        "injected_lines": 12,
+        "caught_lines": 12,
+        "recall": 1.0
+      },
+      {
+        "problem": "order_no_missing",
+        "injected_lines": 3,
+        "caught_lines": 3,
+        "recall": 1.0
+      },
+      {
+        "problem": "cases_typo",
+        "injected_lines": 23,
+        "caught_lines": 0,
+        "recall": 0.0
+      }
+    ],
+    "rule_precision": [
+      {
+        "rule": "delivery_date_as_text",
+        "flagged_lines": 185,
+        "true_problem": 185,
+        "precision": 1.0
+      },
+      {
+        "rule": "code_format",
+        "flagged_lines": 79,
+        "true_problem": 79,
+        "precision": 1.0
+      },
+      {
+        "rule": "delivery_date_swap_suspect",
+        "flagged_lines": 65,
+        "true_problem": 65,
+        "precision": 1.0
+      },
+      {
+        "rule": "cpp_mismatch",
+        "flagged_lines": 48,
+        "true_problem": 48,
+        "precision": 1.0
+      },
+      {
+        "rule": "order_date_as_text",
+        "flagged_lines": 23,
+        "true_problem": 23,
+        "precision": 1.0
+      },
+      {
+        "rule": "order_date_swap_suspect",
+        "flagged_lines": 22,
+        "true_problem": 22,
+        "precision": 1.0
+      },
+      {
+        "rule": "duplicate_line",
+        "flagged_lines": 21,
+        "true_problem": 21,
+        "precision": 1.0
+      },
+      {
+        "rule": "price_missing",
+        "flagged_lines": 17,
+        "true_problem": 17,
+        "precision": 1.0
+      },
+      {
+        "rule": "total_mismatch",
+        "flagged_lines": 12,
+        "true_problem": 12,
+        "precision": 1.0
+      },
+      {
+        "rule": "code_unknown",
+        "flagged_lines": 5,
+        "true_problem": 5,
+        "precision": 1.0
+      },
+      {
+        "rule": "order_no_missing",
+        "flagged_lines": 3,
+        "true_problem": 3,
+        "precision": 1.0
+      }
+    ],
+    "dispatch": [
+      {
+        "problem": "delivered_still_open",
+        "injected_lines": 50,
+        "flagged_lines": 49,
+        "caught_lines": 49,
+        "recall": 0.98,
+        "precision": 1.0
+      },
+      {
+        "problem": "done_not_delivered",
+        "injected_lines": 13,
+        "flagged_lines": 21,
+        "caught_lines": 13,
+        "recall": 1.0,
+        "precision": 0.619
+      },
+      {
+        "problem": "cases_typo",
+        "injected_lines": 23,
+        "flagged_lines": 18,
+        "caught_lines": 18,
+        "recall": 0.783,
+        "precision": 1.0
+      }
+    ],
+    "board": [
+      {
+        "problem": "missing_on_board",
+        "injected_orders": 34,
+        "flagged_orders": 34,
+        "caught_orders": 34,
+        "recall": 1.0,
+        "precision": 1.0
+      },
+      {
+        "problem": "stale_on_board",
+        "injected_orders": 22,
+        "flagged_orders": 26,
+        "caught_orders": 21,
+        "recall": 0.955,
+        "precision": 0.808
+      },
+      {
+        "problem": "board_only",
+        "injected_orders": 3,
+        "flagged_orders": 3,
+        "caught_orders": 3,
+        "recall": 1.0,
+        "precision": 1.0
+      }
+    ]
+  }
+}
