@@ -2,7 +2,7 @@
 
 [![Python](https://img.shields.io/badge/python-3.11%2B-blue)](https://www.python.org/)
 [![pandas](https://img.shields.io/badge/pandas-2.2%2B-150458)](https://pandas.pydata.org/)
-[![tests](https://img.shields.io/badge/tests-28%20passing-brightgreen)](tests/)
+[![tests](https://github.com/anil-turan/order-operations-control-tower/actions/workflows/tests.yml/badge.svg)](https://github.com/anil-turan/order-operations-control-tower/actions/workflows/tests.yml)
 [![coverage](https://img.shields.io/badge/coverage-99%25-brightgreen)](tests/)
 
 A daily control workbook for the order-to-dispatch process of a B2B distributor. It checks a
