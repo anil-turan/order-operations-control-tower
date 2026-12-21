@@ -78,6 +78,7 @@ swapped date as the fix. Delivery dates are checked the same way against a plaus
 | Products that look short but are not (false shortages) | 8 |
 | Orders missing from the tracking board (11 still open) | 34 |
 | Shortages with no work order planned | 10 |
+| Key-account products the forecast regularly gets wrong in one direction | 8 of 24 |
 
 | Data issues by rule | Readiness: row-by-row vs allocated |
 |---|---|
@@ -89,7 +90,35 @@ swapped date as the fix. Delivery dates are checked the same way against a plaus
 
 The full output is in [`reports/control_tower_2025-11-20.xlsx`](reports/control_tower_2025-11-20.xlsx):
 Summary, Production Needs, Open Orders, Dispatch Check, Board Check, Data Checks, Key Account
-Week and Check Accuracy sheets, colour-coded and filterable.
+Week, Forecast Accuracy and Check Accuracy sheets, colour-coded and filterable.
+
+## Is the key account's forecast worth planning on?
+
+Production plans around the key account's weekly forecast, so its errors turn directly into
+stock or shortages. `forecast.py` measures it over 25 complete weeks and 24 products.
+
+![Forecast accuracy](reports/figures/06_forecast_accuracy.png)
+
+| Method (same 17 weeks for all) | WAPE | Bias |
+|---|---|---|
+| Key account's forecast | 22.0% | +4.8% |
+| Naive: last week's orders | 27.0% | +0.2% |
+| Naive: average of last 4 weeks | 22.5% | +1.4% |
+| **Forecast corrected for each product's recent bias** | **18.6%** | +0.2% |
+
+1. **The total hides the problem.** Overall bias is about +5%, which looks fine. By product it
+   runs from -25% to +81%. Six products are regularly over-forecast and two under-forecast, so
+   one builds stock while another runs short. The +81% is a very small product (27 pallets in 25
+   weeks), so it matters less than its percentage suggests.
+2. **On this dataset the forecast is barely better than a 4-week average** (22.0% vs 22.5%).
+   Without a baseline, 22% on its own would say nothing.
+3. **A simple correction helps.** Scaling each product by its last 8 weeks of bias cuts the
+   error by about 15%, using only information available before each week starts.
+
+How stable is this? Over 20 other random seeds, the forecast beat the 4-week average in 17 and
+the correction beat the raw forecast in 17. The generator gives each product a constant bias,
+which is the best case for this correction. Real bias can drift, so it should be tested again on
+real data. The production needs step still uses the uncorrected forecast.
 
 ## How good are the checks?
 
@@ -155,8 +184,7 @@ other data. Three results are more useful:
 
 - **KPIs:** OTIF, order-to-dispatch lead time, and an XmR control chart for daily order intake,
   to separate real changes from normal noise.
-- **Forecast accuracy:** WAPE and bias of the key account's 26-week forecast history (already in
-  `data/`), per product, against a naive baseline.
+- **Use the corrected forecast** in the production needs step, and measure what it changes.
 
 ## Project structure
 
@@ -168,6 +196,7 @@ order-operations-control-tower/
 │   ├── reconcile.py    # sales list vs delivery notes; sales list vs tracking board
 │   ├── allocation.py   # stock allocated by delivery date vs the row-by-row check
 │   ├── production.py   # key-account rest of week, production needs, plan coverage
+│   ├── forecast.py     # forecast accuracy: WAPE, bias, naive baselines, bias correction
 │   ├── evaluation.py   # recall and precision of every check against ground truth
 │   ├── pipeline.py     # runs every step, before/after comparison
 │   ├── report.py       # Excel workbook, figures, summary.json
@@ -175,7 +204,7 @@ order-operations-control-tower/
 │   └── cli.py          # control-tower generate | run
 ├── data/               # synthetic inputs (CSV) and data/truth/ ground truth
 ├── reports/            # workbook, figures, summary.json
-└── tests/              # 28 tests
+└── tests/              # 36 tests
 ```
 
 ## Quickstart

@@ -9,6 +9,7 @@ import pandas as pd
 
 from . import evaluation
 from .allocation import AllocationResult, allocate
+from .forecast import ForecastResult, forecast_accuracy
 from .production import NeedsResult, key_account_rest_of_week, production_needs
 from .quality import QualityResult, check_sales_list
 from .reconcile import DispatchResult, reconcile_board, reconcile_dispatch
@@ -36,6 +37,7 @@ class RunResult:
     ka_rest: pd.DataFrame
     allocation: AllocationResult
     needs: NeedsResult
+    forecast: ForecastResult
     scores: dict = field(default_factory=dict)
     before_after: dict = field(default_factory=dict)
 
@@ -47,6 +49,7 @@ class RunResult:
             "board": self.board["summary"],
             "allocation": self.allocation.summary,
             "production_needs": self.needs.summary,
+            "forecast_accuracy": self.forecast.summary,
             "needs_without_dispatch_check": {k: v for k, v in self.before_after.items()
                                              if k != "table"},
         }
@@ -82,6 +85,9 @@ def run(inputs: dict[str, pd.DataFrame], settings: Settings | None = None) -> Ru
                              inputs["production_plan"], s.as_of,
                              horizon_days=s.horizon_days, safety_days=s.safety_days)
 
+    forecast = forecast_accuracy(inputs["key_account_forecast"], inputs["key_account_orders"],
+                                 s.as_of)
+
     # "before": what the needs list says if you trust the Open/Done status column
     # and keep duplicate lines, i.e. no dispatch check
     naive_lines = quality.clean.copy()
@@ -104,8 +110,8 @@ def run(inputs: dict[str, pd.DataFrame], settings: Settings | None = None) -> Ru
         scores["board"] = evaluation.score_board(board, btruth)
 
     return RunResult(settings=s, inputs=inputs, quality=quality, dispatch=dispatch, board=board,
-                     ka_rest=ka_rest, allocation=alloc, needs=needs, scores=scores,
-                     before_after=before_after)
+                     ka_rest=ka_rest, allocation=alloc, needs=needs, forecast=forecast,
+                     scores=scores, before_after=before_after)
 
 
 def compare_needs(before: pd.DataFrame, after: pd.DataFrame) -> dict:

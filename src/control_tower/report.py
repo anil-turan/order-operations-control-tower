@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import textwrap
 from pathlib import Path
 
 import matplotlib
@@ -29,6 +30,7 @@ STATUS_FILL = {
     "error": "red", "warning": "amber", "info": "grey",
     "Delivered, still Open": "amber", "Done, no delivery note": "red",
     "Quantity differs": "red", "Part delivered": "grey",
+    "Over-forecast": "amber", "Under-forecast": "red",
     "missing": "red", "stale": "amber", "board_only": "grey",
 }
 PALETTE = {"blue": "#2F5D8A", "light": "#9DB4CC", "red": "#C0392B", "amber": "#E0A100",
@@ -64,7 +66,7 @@ def _style_sheet(ws, color_col: str | None = None, widths: dict | None = None):
 def _summary_rows(r) -> list[tuple]:
     q, d, b, a, n = (r.quality.summary, r.dispatch.summary, r.board["summary"],
                      r.allocation.summary, r.needs.summary)
-    ba = r.before_after
+    ba, f = r.before_after, r.forecast.summary
     return [
         ("Report date", r.settings.as_of, ""),
         ("", "", ""),
@@ -95,6 +97,14 @@ def _summary_rows(r) -> list[tuple]:
          f"{b['missing_on_board_open']} of them still open"),
         ("Stale status on the board", b["stale_status"], ""),
         ("Board items with no order", b["board_only"], ""),
+        ("", "", ""),
+        ("KEY ACCOUNT FORECAST", "", ""),
+        ("Forecast error (WAPE)", f"{f['wape_forecast']:.1%}",
+         f"vs {f['wape_average']:.1%} for a 4-week average"),
+        ("Forecast error after bias correction", f"{f['wape_corrected']:.1%}", ""),
+        ("Products regularly forecast too high / too low",
+         f"{f['over_forecast_products']} / {f['under_forecast_products']}",
+         "Forecast Accuracy sheet"),
         ("", "", ""),
         ("DATA QUALITY", "", ""),
         ("Lines in the sales list", q["lines"], ""),
@@ -136,6 +146,7 @@ def write_workbook(r, path) -> Path:
         board.to_excel(xw, sheet_name="Board Check", index=False)
         issues.to_excel(xw, sheet_name="Data Checks", index=False)
         r.ka_rest.to_excel(xw, sheet_name="Key Account Week", index=False)
+        r.forecast.products.to_excel(xw, sheet_name="Forecast Accuracy", index=False)
         if r.scores:
             rows = []
             for name, df in r.scores.items():
@@ -156,6 +167,10 @@ def write_workbook(r, path) -> Path:
         _style_sheet(wb["Board Check"], color_col="check")
         _style_sheet(wb["Data Checks"], color_col="severity")
         _style_sheet(wb["Key Account Week"])
+        _style_sheet(wb["Forecast Accuracy"], color_col="pattern")
+        for row in wb["Forecast Accuracy"].iter_rows(min_row=2, min_col=5, max_col=8):
+            for c in row:
+                c.number_format = "0%"
         if "Check Accuracy" in wb.sheetnames:
             _style_sheet(wb["Check Accuracy"])
         ws = wb["Production Needs"]
@@ -273,6 +288,32 @@ def fig_check_accuracy(r, path):
     _save(fig, path)
 
 
+def fig_forecast(r, path):
+    p, m = r.forecast.products.iloc[::-1], r.forecast.methods.iloc[::-1]
+    fig, (left, right) = plt.subplots(1, 2, figsize=(11, 5.5), width_ratios=[1.1, 1])
+    colors = [PALETTE["amber"] if x == "Over-forecast" else PALETTE["red"]
+              if x == "Under-forecast" else PALETTE["light"] for x in p["pattern"]]
+    left.barh(p["product_code"], p["bias"] * 100, color=colors)
+    left.axvline(0, color=PALETTE["grey"], lw=0.8)
+    left.set_xlabel("Bias, % of orders (amber = consistently over, red = consistently under)")
+    left.set_title(f"Total bias is {r.forecast.summary['total_bias']:+.0%}, "
+                   "but products differ widely", fontsize=11)
+    left.tick_params(axis="y", labelsize=8)
+    labels = [textwrap.fill(x, 28) for x in m["method"]]
+    right.barh(labels, m["wape"] * 100,
+               color=[PALETTE["green"] if "corrected" in x else PALETTE["blue"]
+                      if "account" in x else PALETTE["light"] for x in m["method"]])
+    for y, v in enumerate(m["wape"]):
+        right.text(v * 100 + 0.3, y, f"{v:.1%}", va="center", fontsize=9)
+    right.set_xlim(0, m["wape"].max() * 115)
+    right.set_xlabel("WAPE, % (lower is better)")
+    right.set_title("Forecast error against simple baselines", fontsize=11)
+    right.tick_params(axis="y", labelsize=8)
+    for ax in (left, right):
+        ax.spines[["top", "right"]].set_visible(False)
+    _save(fig, path)
+
+
 def write_reports(r, out_dir) -> dict:
     out = Path(out_dir)
     figs = out / "figures"
@@ -283,6 +324,7 @@ def write_reports(r, out_dir) -> dict:
     fig_before_after(r, figs / "03_needs_before_after.png")
     fig_production_needs(r, figs / "04_production_needs.png")
     fig_check_accuracy(r, figs / "05_check_accuracy.png")
+    fig_forecast(r, figs / "06_forecast_accuracy.png")
     summary = r.summary()
     if r.scores:
         summary["check_accuracy"] = {k: v.to_dict(orient="records") for k, v in r.scores.items()}

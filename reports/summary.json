@@ -73,6 +73,20 @@
     "short_with_no_plan": 10,
     "short_plan_covers": 14
   },
+  "forecast_accuracy": {
+    "products": 24,
+    "complete_weeks": 25,
+    "weeks_scored": 17,
+    "total_bias": 0.049,
+    "lowest_product_bias": -0.254,
+    "highest_product_bias": 0.815,
+    "over_forecast_products": 6,
+    "under_forecast_products": 2,
+    "wape_forecast": 0.22,
+    "wape_last_week": 0.27,
+    "wape_average": 0.225,
+    "wape_corrected": 0.186
+  },
   "needs_without_dispatch_check": {
     "need_pallets_before": 407,
     "need_pallets_after": 265,
