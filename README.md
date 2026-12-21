@@ -78,6 +78,7 @@ swapped date as the fix. Delivery dates are checked the same way against a plaus
 | Products that look short but are not (false shortages) | 8 |
 | Orders missing from the tracking board (11 still open) | 34 |
 | Shortages with no work order planned | 10 |
+| Orders delivered on time and in full (OTIF) | **43%** of 284 |
 | Key-account products the forecast regularly gets wrong in one direction | 8 of 24 |
 
 | Data issues by rule | Readiness: row-by-row vs allocated |
@@ -90,7 +91,29 @@ swapped date as the fix. Delivery dates are checked the same way against a plaus
 
 The full output is in [`reports/control_tower_2025-11-20.xlsx`](reports/control_tower_2025-11-20.xlsx):
 Summary, Production Needs, Open Orders, Dispatch Check, Board Check, Data Checks, Key Account
-Week, Forecast Accuracy and Check Accuracy sheets, colour-coded and filterable.
+Week, Forecast Accuracy, OTIF (by order, customer and week) and Check Accuracy sheets, colour-coded and filterable.
+
+## Do customers get their orders on time and in full?
+
+An order is OTIF when **every line** was delivered in full by the agreed date. `kpis.py` scores
+the orders due before the report date and measures lead time from order to last delivery.
+
+![Service KPIs](reports/figures/07_service_kpis.png)
+
+1. **Lateness is the main problem, not shortage.** OTIF is 43%. Of the 161 orders that failed,
+   116 (72%) arrived complete but late, by a median of 3 working days. 39 were part delivered
+   and 6 had nothing delivered.
+2. **The definition changes the number.** Counted by line, the rate is 53%. One late line fails
+   the whole order, so the order rate is lower, but it is closer to what the customer sees.
+3. **Typed dates understate the service.** Taking the delivery dates as typed gives 41%. Five
+   on-time orders wrongly look late, and 40 orders drop out because their date is text or was
+   swapped into the future. The gap is small, but it went the same way on 20 other random seeds.
+4. **Quote the range, not only the median.** Lead time has a median of 7 working days, but one
+   order in ten takes more than 16.
+
+20 orders are left out because an unknown code or a quantity mismatch means they cannot be
+compared with the delivery notes. They are counted in the summary, not scored as failures.
+The outcomes match the generator's own shipment record for all 284 scored orders.
 
 ## Is the key account's forecast worth planning on?
 
@@ -177,13 +200,17 @@ other data. Three results are more useful:
 - No bank holidays in the working-day calendar.
 - Production needs ignore production capacity and changeover time. They answer *what* and
   *how much*, not *when the line can run it*.
+- OTIF is measured against the latest agreed date, because the sales list does not keep the
+  original one. A date that was moved, or set when a held order was released, hides a delay.
+  Orders still on hold are not scored.
+- Lead time covers completed orders only. Slow orders that are still open are missing from it,
+  so the true figure is probably longer.
 - A delivery-note export is a snapshot. Lines shipped after the export look open until the
   next one.
 
 ## Roadmap (v2)
 
-- **KPIs:** OTIF, order-to-dispatch lead time, and an XmR control chart for daily order intake,
-  to separate real changes from normal noise.
+- **XmR control chart** for daily order intake, to separate real changes from normal noise.
 - **Use the corrected forecast** in the production needs step, and measure what it changes.
 
 ## Project structure
@@ -197,6 +224,7 @@ order-operations-control-tower/
 │   ├── allocation.py   # stock allocated by delivery date vs the row-by-row check
 │   ├── production.py   # key-account rest of week, production needs, plan coverage
 │   ├── forecast.py     # forecast accuracy: WAPE, bias, naive baselines, bias correction
+│   ├── kpis.py         # OTIF by order, customer and week; order-to-delivery lead time
 │   ├── evaluation.py   # recall and precision of every check against ground truth
 │   ├── pipeline.py     # runs every step, before/after comparison
 │   ├── report.py       # Excel workbook, figures, summary.json
@@ -204,7 +232,7 @@ order-operations-control-tower/
 │   └── cli.py          # control-tower generate | run
 ├── data/               # synthetic inputs (CSV) and data/truth/ ground truth
 ├── reports/            # workbook, figures, summary.json
-└── tests/              # 36 tests
+└── tests/              # 45 tests
 ```
 
 ## Quickstart

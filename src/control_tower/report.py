@@ -31,6 +31,7 @@ STATUS_FILL = {
     "Delivered, still Open": "amber", "Done, no delivery note": "red",
     "Quantity differs": "red", "Part delivered": "grey",
     "Over-forecast": "amber", "Under-forecast": "red",
+    "OTIF": "green", "Complete, but late": "amber", "Nothing delivered": "red",
     "missing": "red", "stale": "amber", "board_only": "grey",
 }
 PALETTE = {"blue": "#2F5D8A", "light": "#9DB4CC", "red": "#C0392B", "amber": "#E0A100",
@@ -66,7 +67,7 @@ def _style_sheet(ws, color_col: str | None = None, widths: dict | None = None):
 def _summary_rows(r) -> list[tuple]:
     q, d, b, a, n = (r.quality.summary, r.dispatch.summary, r.board["summary"],
                      r.allocation.summary, r.needs.summary)
-    ba, f = r.before_after, r.forecast.summary
+    ba, f, k = r.before_after, r.forecast.summary, r.kpis.summary
     return [
         ("Report date", r.settings.as_of, ""),
         ("", "", ""),
@@ -105,6 +106,15 @@ def _summary_rows(r) -> list[tuple]:
         ("Products regularly forecast too high / too low",
          f"{f['over_forecast_products']} / {f['under_forecast_products']}",
          "Forecast Accuracy sheet"),
+        ("", "", ""),
+        ("SERVICE (orders due before the report date)", "", ""),
+        ("OTIF: orders on time and in full", f"{k['otif']:.1%}",
+         f"{k['orders_scored']} orders scored, {k['orders_left_out_unmatched']} left out"),
+        ("  Complete, but late", k["outcomes"]["Complete, but late"], "OTIF Orders sheet"),
+        ("  Part delivered", k["outcomes"]["Part delivered"], ""),
+        ("  Nothing delivered", k["outcomes"]["Nothing delivered"], ""),
+        ("Order to last delivery, median working days", k["lead_days_median"],
+         f"90th percentile {k['lead_days_p90']:.0f} days (completed orders only)"),
         ("", "", ""),
         ("DATA QUALITY", "", ""),
         ("Lines in the sales list", q["lines"], ""),
@@ -147,6 +157,9 @@ def write_workbook(r, path) -> Path:
         issues.to_excel(xw, sheet_name="Data Checks", index=False)
         r.ka_rest.to_excel(xw, sheet_name="Key Account Week", index=False)
         r.forecast.products.to_excel(xw, sheet_name="Forecast Accuracy", index=False)
+        r.kpis.orders.to_excel(xw, sheet_name="OTIF Orders", index=False)
+        r.kpis.customers.to_excel(xw, sheet_name="OTIF by Customer", index=False)
+        r.kpis.weekly.to_excel(xw, sheet_name="OTIF by Week", index=False)
         if r.scores:
             rows = []
             for name, df in r.scores.items():
@@ -170,6 +183,11 @@ def write_workbook(r, path) -> Path:
         _style_sheet(wb["Forecast Accuracy"], color_col="pattern")
         for row in wb["Forecast Accuracy"].iter_rows(min_row=2, min_col=5, max_col=8):
             for c in row:
+                c.number_format = "0%"
+        _style_sheet(wb["OTIF Orders"], color_col="outcome")
+        for name in ("OTIF by Customer", "OTIF by Week"):
+            _style_sheet(wb[name])
+            for c in wb[name]["C"][1:]:
                 c.number_format = "0%"
         if "Check Accuracy" in wb.sheetnames:
             _style_sheet(wb["Check Accuracy"])
@@ -314,6 +332,31 @@ def fig_forecast(r, path):
     _save(fig, path)
 
 
+def fig_service(r, path):
+    k, lead = r.kpis.summary, r.kpis.orders["lead_days"].dropna().astype(int)
+    fig, (left, right) = plt.subplots(1, 2, figsize=(11, 4.2))
+    out = pd.Series(k["outcomes"]).iloc[::-1]
+    colors = {"OTIF": PALETTE["green"], "Complete, but late": PALETTE["amber"]}
+    left.barh(out.index, out, color=[colors.get(x, PALETTE["red"]) for x in out.index])
+    for y, v in enumerate(out):
+        left.text(v + 1, y, f"{v} ({v / k['orders_scored']:.0%})", va="center", fontsize=9)
+    left.set_xlim(0, out.max() * 1.2)
+    left.set_xlabel("Orders due before the report date")
+    left.set_title(f"OTIF is {k['otif']:.0%}: most failures are late, not short", fontsize=11)
+    right.hist(lead, bins=range(0, lead.max() + 2), align="left", color=PALETTE["light"],
+               edgecolor="white")
+    for v, name, c in [(k["lead_days_median"], "median", PALETTE["blue"]),
+                       (k["lead_days_p90"], "90th percentile", PALETTE["red"])]:
+        right.axvline(v, color=c, lw=1.5, label=f"{name}: {v:.0f} days")
+    right.legend(frameon=False, fontsize=9)
+    right.set_xlabel("Working days from order to last delivery (completed orders)")
+    right.set_ylabel("Orders")
+    right.set_title("Lead time has a long tail", fontsize=11)
+    for ax in (left, right):
+        ax.spines[["top", "right"]].set_visible(False)
+    _save(fig, path)
+
+
 def write_reports(r, out_dir) -> dict:
     out = Path(out_dir)
     figs = out / "figures"
@@ -325,6 +368,7 @@ def write_reports(r, out_dir) -> dict:
     fig_production_needs(r, figs / "04_production_needs.png")
     fig_check_accuracy(r, figs / "05_check_accuracy.png")
     fig_forecast(r, figs / "06_forecast_accuracy.png")
+    fig_service(r, figs / "07_service_kpis.png")
     summary = r.summary()
     if r.scores:
         summary["check_accuracy"] = {k: v.to_dict(orient="records") for k, v in r.scores.items()}

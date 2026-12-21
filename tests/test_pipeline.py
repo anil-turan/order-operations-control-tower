@@ -39,8 +39,9 @@ def test_reports_written(result, tmp_path):
     wb = load_workbook(paths["workbook"], read_only=True)
     assert wb.sheetnames == ["Summary", "Production Needs", "Open Orders", "Dispatch Check",
                              "Board Check", "Data Checks", "Key Account Week",
-                             "Forecast Accuracy", "Check Accuracy"]
-    assert len(list((tmp_path / "figures").glob("*.png"))) == 6
+                             "Forecast Accuracy", "OTIF Orders", "OTIF by Customer",
+                             "OTIF by Week", "Check Accuracy"]
+    assert len(list((tmp_path / "figures").glob("*.png"))) == 7
     summary = json.loads((tmp_path / "summary.json").read_text())
     assert summary["production_needs"]["need_pallets_total"] > 0
 

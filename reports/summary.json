@@ -87,6 +87,23 @@
     "wape_average": 0.225,
     "wape_corrected": 0.186
   },
+  "service_kpis": {
+    "orders_scored": 284,
+    "orders_left_out_unmatched": 20,
+    "otif": 0.433,
+    "line_otif": 0.526,
+    "outcomes": {
+      "OTIF": 123,
+      "Complete, but late": 116,
+      "Part delivered": 39,
+      "Nothing delivered": 6
+    },
+    "median_days_late": 3.0,
+    "lead_days_median": 7.0,
+    "lead_days_p90": 16.2,
+    "otif_typed_dates": 0.408,
+    "orders_scored_typed_dates": 245
+  },
   "needs_without_dispatch_check": {
     "need_pallets_before": 407,
     "need_pallets_after": 265,
